@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>口說申述題</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kosugi+Maru&family=Nunito:wght@400;600;700&family=Varela+Round&display=swap');
+        
+        body {
+            font-family: 'Varela Round', 'Kosugi Maru', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            background-color: #fff0f5; /* LavenderBlush */
+            background-image: radial-gradient(#ffd1dc 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+
+        /* 可愛的卷軸 */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #ffe4e1; 
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ffb6c1; 
+            border-radius: 10px;
+            border: 2px solid #ffe4e1;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ff69b4; 
+        }
+
+        /* 隱藏導覽列卷軸但保留滑動功能 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 讀音標示樣式 */
+        ruby {
+            ruby-align: center;
+        }
+        rt {
+            font-size: 0.6em;
+            color: #ff69b4; /* HotPink */
+            font-weight: bold;
+        }
+
+        /* 彈出視窗樣式 (取代 alert) */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 192, 203, 0.6);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 2rem;
+            box-shadow: 0 10px 25px rgba(255, 105, 180, 0.2);
+            text-align: center;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+            border: 4px solid #ffb6c1;
+        }
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        /* 自訂顏色 */
+        .text-primary { color: #ff69b4; }
+        .bg-primary { background-color: #ff69b4; }
+        .bg-primary-light { background-color: #ffe4e1; }
+        .border-primary { border-color: #ffb6c1; }
+        
+        /* 標籤按鈕動畫 */
+        .tab-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tab-btn:hover {
+            transform: translateY(-2px);
+        }
+        .tab-btn.active {
+            background-color: #ff69b4;
+            color: white;
+            box-shadow: 0 4px 10px rgba(255, 105, 180, 0.3);
+            border-color: #ff69b4;
+        }
+    </style>
+</head>
+<body class="text-gray-700 h-screen flex flex-col">
+
+    <!-- 頂部標題與計時器列 -->
+    <header class="bg-white border-b-4 border-primary shadow-sm z-10 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <h1 class="text-2xl md:text-3xl font-bold text-primary flex items-center">
+                <i class="fa-solid fa-star text-yellow-400 mr-2 animate-bounce"></i>
+                口說申述題
+                <i class="fa-solid fa-heart text-red-400 ml-2 animate-pulse"></i>
+            </h1>
+            
+            <!-- 計時器工具 -->
+            <div class="flex space-x-3">
+                <button onclick="startTimer('think')" class="bg-blue-300 hover:bg-blue-400 text-white px-4 py-2 rounded-full font-bold shadow-md transition-all flex items-center transform hover:scale-105 border-2 border-blue-200">
+                    <i class="fa-regular fa-face-smile-wink mr-2 text-lg"></i>
+                    思考 <span id="think-time" class="ml-2 font-mono bg-white text-blue-400 px-2 rounded-lg">01:30</span>
+                </button>
+                <button onclick="startTimer('speak')" class="bg-primary hover:bg-pink-500 text-white px-4 py-2 rounded-full font-bold shadow-md transition-all flex items-center transform hover:scale-105 border-2 border-pink-300">
+                    <i class="fa-solid fa-microphone-lines mr-2 text-lg"></i>
+                    作答 <span id="speak-time" class="ml-2 font-mono bg-white text-primary px-2 rounded-lg">01:30</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 分頁導覽列 (水平滑動) -->
+    <div class="bg-primary-light z-0 pb-2 pt-4 px-4 shadow-inner">
+        <div class="max-w-7xl mx-auto">
+            <nav id="tabs-container" class="flex space-x-3 overflow-x-auto pb-2 no-scrollbar px-2" aria-label="Tabs">
+                <!-- 標籤將由 JS 動態生成 -->
+            </nav>
+        </div>
+    </div>
+
+    <!-- 主要內容區 -->
+    <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 relative">
+        <div class="max-w-5xl mx-auto space-y-8" id="content-container">
+            <!-- 內容將由 JS 動態生成 -->
+        </div>
+    </main>
+
+    <!-- 音效標籤 (提示音) -->
+    <audio id="beep-sound" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" preload="auto"></audio>
+
+    <!-- 自訂提示框 -->
+    <div id="custom-alert" class="modal-overlay">
+        <div class="modal-content">
+            <i class="fa-solid fa-bell text-5xl text-yellow-400 mb-4 animate-swing"></i>
+            <h2 id="alert-title" class="text-2xl font-bold text-primary mb-2">時間到囉！</h2>
+            <p id="alert-message" class="text-gray-600 mb-6 font-bold text-lg"></p>
+            <button onclick="closeAlert()" class="bg-primary hover:bg-pink-500 text-white px-8 py-2 rounded-full font-bold shadow-md transition-all transform hover:scale-105">
+                確認
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 題庫資料 (加入 Ruby 標籤)
+        const instructionHTML = "<ruby>次<rt>つぎ</rt></ruby>の<ruby>問題<rt>もんだい</rt></ruby>を<ruby>読<rt>よ</rt></ruby>んで、<ruby>問題<rt>もんだい</rt></ruby>に<ruby>対<rt>たい</rt></ruby>する<ruby>答<rt>こた</rt></ruby>えを<ruby>先<rt>さき</rt></ruby>に1<ruby>分<rt>ぷん</rt></ruby>30<ruby>秒間<rt>びょうかん</rt></ruby><ruby>考<rt>かんが</rt></ruby>えてください。そして<ruby>指示<rt>しじ</rt></ruby>があった<ruby>後<rt>あと</rt></ruby>、1<ruby>分<rt>ぷん</rt></ruby>30<ruby>秒以内<rt>びょういない</rt></ruby>であなたの<ruby>回答<rt>かいとう</rt></ruby>を<ruby>録音<rt>ろくおん</rt></ruby>してください。";
+
+        const questions = [
+            {
+                id: 1,
+                title: "少子高齡化與政府對策",
+                instruction: instructionHTML,
+                problem: "<ruby>台湾<rt>たいわん</rt></ruby>では<ruby>少子高齢化<rt>しょうしこうれいか</rt></ruby>が<ruby>急速<rt>きゅうそく</rt></ruby>に<ruby>進<rt>すす</rt></ruby>んでおり、<ruby>将来<rt>しょうらい</rt></ruby>の<ruby>労働力不足<rt>ろうどうりょくぶそく</rt></ruby>や<ruby>社会保障制度<rt>しゃかいほしょうせいど</rt></ruby>の<ruby>危機<rt>きき</rt></ruby>が<ruby>懸念<rt>けねん</rt></ruby>されています。この<ruby>問題<rt>もんだい</rt></ruby>を<ruby>解決<rt>かいけつ</rt></ruby>するために、<ruby>政府<rt>せいふ</rt></ruby>はどのような<ruby>対策<rt>たいさく</rt></ruby>を<ruby>講<rt>こう</rt></ruby>じるべきだと<ruby>思<rt>おも</rt></ruby>いますか。ご<ruby>意見<rt>いけん</rt></ruby>を<ruby>述<rt>の</rt></ruby>べてください。",
+                grammar: [
+                    "～ざるを<ruby>得<rt>え</rt></ruby>ない (不得不)", "～のみならず (不僅...)", "～に<ruby>伴<rt>ともな</rt></ruby>って (伴隨...)", "～からこそ (正因為)", "～にほかならない (無非是)", 
+                    "～べきだ / べきではない (應該/不應該)", "～をめぐって (圍繞著...)", "～<ruby>反面<rt>はんめん</rt></ruby> / <ruby>一方<rt>いっぽう</rt></ruby>で (另一方面)", "～に<ruby>越<rt>こ</rt></ruby>したことはない (...是再好不過的)", "～つつある (正在不斷...)"
+                ],
+                phrases: [
+                    "<ruby>深刻<rt>しんこく</rt></ruby>な<ruby>社会問題<rt>しゃかいもんだい</rt></ruby>となっている (成為嚴重的社會問題)", "<ruby>早急<rt>そうきゅう</rt></ruby>な<ruby>対策<rt>たいさく</rt></ruby>が<ruby>求<rt>もと</rt></ruby>められる (需要盡早採取對策)", "<ruby>経済的<rt>けいざいてき</rt></ruby>な<ruby>負担<rt>ふたん</rt></ruby>を<ruby>軽減<rt>けいげん</rt></ruby>する (減輕經濟負擔)", 
+                    "<ruby>悪循環<rt>あくじゅんかん</rt></ruby>に<ruby>陥<rt>おちい</rt></ruby>る (陷入惡性循環)", "<ruby>根本的<rt>こんぽんてき</rt></ruby>な<ruby>解決<rt>かいけつ</rt></ruby>にはならない (無法成為根本的解決之道)", "<ruby>働<rt>はたら</rt></ruby>き<ruby>方改革<rt>かたかいかく</rt></ruby>を<ruby>進<rt>すす</rt></ruby>める (推進勞動方式改革)", 
+                    "<ruby>多様性<rt>たようせい</rt></ruby>を<ruby>尊重<rt>そんちょう</rt></ruby>する (尊重多樣性)", "<ruby>改善<rt>かいぜん</rt></ruby>の<ruby>余地<rt>よち</rt></ruby>がある (還有改善的空間)", "<ruby>将来<rt>しょうらい</rt></ruby>への<ruby>不安<rt>ふあん</rt></ruby>を<ruby>払拭<rt>ふっしょく</rt></ruby>する (消除對未來的不安)", 
+                    "<ruby>育児休業<rt>いくじきゅうぎょう</rt></ruby>の<ruby>取得<rt>しゅとく</rt></ruby>を<ruby>促進<rt>そくしん</rt></ruby>する (促進育嬰假的取得)", "<ruby>保育施設<rt>ほいくしせつ</rt></ruby>の<ruby>充実<rt>じゅうじつ</rt></ruby>を<ruby>図<rt>はか</rt></ruby>る (致力於完善托育設施)", "<ruby>長期的<rt>ちょうきてき</rt></ruby>な<ruby>視点<rt>してん</rt></ruby>を<ruby>持<rt>も</rt></ruby>つ (具備長遠的眼光)", 
+                    "<ruby>大<rt>おお</rt></ruby>きな<ruby>議論<rt>ぎろん</rt></ruby>を<ruby>呼<rt>よ</rt></ruby>んでいる (引起巨大的爭議)", "<ruby>総合的<rt>そうごうてき</rt></ruby>な<ruby>支援体制<rt>しえんたいせい</rt></ruby>の<ruby>構築<rt>こうちく</rt></ruby> (建立綜合的支援體制)", "<ruby>女性<rt>じょせい</rt></ruby>の<ruby>社会進出<rt>しゃかいしんしゅつ</rt></ruby>を<ruby>支<rt>ささ</rt></ruby>える (支持女性投入社會)"
+                ]
+            },
+            {
+                id: 2,
+                title: "通訊軟體與遠距辦公",
+                instruction: instructionHTML,
+                problem: "コロナ<ruby>禍<rt>か</rt></ruby>を<ruby>経<rt>へ</rt></ruby>てテレワークが<ruby>普及<rt>ふきゅう</rt></ruby>しましたが、<ruby>現在<rt>げんざい</rt></ruby>、<ruby>一部<rt>いちぶ</rt></ruby>の<ruby>企業<rt>きぎょう</rt></ruby>ではオフィス<ruby>出社<rt>しゅっしゃ</rt></ruby>に<ruby>戻<rt>もど</rt></ruby>す<ruby>動<rt>うご</rt></ruby>きがあります。これからの<ruby>時代<rt>じだい</rt></ruby>の<ruby>理想的<rt>りそうてき</rt></ruby>な<ruby>働<rt>はたら</rt></ruby>き<ruby>方<rt>かた</rt></ruby>について、どう<ruby>思<rt>おも</rt></ruby>いますか。ご<ruby>意見<rt>いけん</rt></ruby>を<ruby>述<rt>の</rt></ruby>べてください。",
+                grammar: [
+                    "～<ruby>反面<rt>はんめん</rt></ruby> (另一方面)", "～を<ruby>問<rt>と</rt></ruby>わず (不問/不論)", "～としたら (如果...的話)", "～に<ruby>応<rt>おう</rt></ruby>じて (根據...)", "～からには (既然...就)", 
+                    "～ざるを<ruby>得<rt>え</rt></ruby>ない (不得不)", "～のみならず (不僅...)", "～つつある (正在不斷...)", "～に<ruby>先立<rt>さきだ</rt></ruby>って (在...之前)", "～にかかわらず (不管...)"
+                ],
+                phrases: [
+                    "ワークライフバランスの<ruby>推進<rt>すいしん</rt></ruby> (推廣工作與生活的平衡)", "<ruby>柔軟<rt>じゅうなん</rt></ruby>な<ruby>対応<rt>たいおう</rt></ruby>が<ruby>求<rt>もと</rt></ruby>められる (需要有彈性的應對)", "メリットとデメリットがある (有優點也有缺點)", 
+                    "<ruby>働<rt>はたら</rt></ruby>き<ruby>方<rt>かた</rt></ruby>の<ruby>選択肢<rt>せんたくし</rt></ruby>を<ruby>広<rt>ひろ</rt></ruby>げる (擴大工作方式的選擇)", "<ruby>業務<rt>ぎょうむ</rt></ruby>の<ruby>生産性<rt>せいさんせい</rt></ruby>を<ruby>向上<rt>こうじょう</rt></ruby>させる (提升業務生產力)", "コミュニケーションの<ruby>不足<rt>ふそく</rt></ruby> (溝通不足)", 
+                    "<ruby>時代<rt>じだい</rt></ruby>に<ruby>逆行<rt>ぎゃっこう</rt></ruby>する (開時代的倒車/逆行)", "<ruby>意識改革<rt>いしきかいかく</rt></ruby>が<ruby>必要<rt>ひつよう</rt></ruby>である (需要改變觀念)", "<ruby>企業文化<rt>きぎょうぶんか</rt></ruby>の<ruby>変革<rt>へんかく</rt></ruby> (企業文化的變革)", 
+                    "ストレスの<ruby>軽減<rt>けいげん</rt></ruby>につながる (有助於減輕壓力)", "<ruby>仕事<rt>しごと</rt></ruby>と<ruby>家庭<rt>かてい</rt></ruby>の<ruby>両立<rt>りょうりつ</rt></ruby> (兼顧工作與家庭)", "オンとオフの<ruby>切<rt>き</rt></ruby>り<ruby>替<rt>か</rt></ruby>え (工作與休息的切換)", 
+                    "<ruby>労働環境<rt>ろうどうかんきょう</rt></ruby>の<ruby>整備<rt>せいび</rt></ruby>を<ruby>進<rt>すす</rt></ruby>める (推動勞動環境的完善)", "<ruby>個人<rt>こじん</rt></ruby>のライフスタイル (個人的生活型態)", "<ruby>賛成<rt>さんせい</rt></ruby>・<ruby>反対<rt>はんたい</rt></ruby>の<ruby>立場<rt>たちば</rt></ruby>をとる (採取贊成/反對的立場)"
+                ]
+            },
+            {
+                id: 3,
+                title: "引進外籍勞工與人才",
+                instruction: instructionHTML,
+                problem: "<ruby>深刻<rt>しんこく</rt></ruby>な<ruby>人手不足<rt>ひとでぶそく</rt></ruby>を<ruby>解消<rt>かいしょう</rt></ruby>するために、<ruby>外国人労働者<rt>がいこくじんろうどうしゃ</rt></ruby>の<ruby>受<rt>う</rt></ruby>け<ruby>入<rt>い</rt></ruby>れをさらに<ruby>拡大<rt>かくだい</rt></ruby>すべきだという<ruby>意見<rt>いけん</rt></ruby>があります。この<ruby>意見<rt>いけん</rt></ruby>について、<ruby>賛成<rt>さんせい</rt></ruby>ですか、<ruby>反対<rt>はんたい</rt></ruby>ですか。<ruby>理由<rt>りゆう</rt></ruby>とともに<ruby>述<rt>の</rt></ruby>べてください。",
+                grammar: [
+                    "～をめぐって (圍繞著...)", "～に<ruby>際<rt>さい</rt></ruby>して (在...之際)", "～に<ruby>伴<rt>ともな</rt></ruby>って (伴隨...)", "～はもちろんのこと (不用說...)", "～からこそ (正因為)", 
+                    "～ざるを<ruby>得<rt>え</rt></ruby>ない (不得不)", "～にほかならない (無非是)", "～<ruby>一方<rt>いっぽう</rt></ruby>だ (不斷地...)", "～に<ruby>基<rt>もと</rt></ruby>づく (基於...)", "～べきだ / べきではない (應該/不應)"
+                ],
+                phrases: [
+                    "<ruby>賛成<rt>さんせい</rt></ruby>・<ruby>反対<rt>はんたい</rt></ruby>の<ruby>立場<rt>たちば</rt></ruby>をとる (採取贊成/反對的立場)", "<ruby>深刻<rt>しんこく</rt></ruby>な<ruby>人手不足<rt>ひとでぶそく</rt></ruby>に<ruby>陥<rt>おちい</rt></ruby>る (陷入嚴重的人手不足)", "<ruby>多文化共生社会<rt>たぶんかきょうせいしゃかい</rt></ruby>の<ruby>実現<rt>じつげん</rt></ruby> (實現多文化共生社會)", 
+                    "<ruby>外国人<rt>がいこくじん</rt></ruby>への<ruby>偏見<rt>へんけん</rt></ruby>をなくす (消除對外國人的偏見)", "<ruby>治安<rt>ちあん</rt></ruby>の<ruby>悪化<rt>あっか</rt></ruby>が<ruby>懸念<rt>けねん</rt></ruby>される (擔心治安惡化)", "<ruby>言語<rt>げんご</rt></ruby>の<ruby>壁<rt>かべ</rt></ruby>を<ruby>乗<rt>の</rt></ruby>り<ruby>越<rt>こ</rt></ruby>える (跨越語言的障礙)", 
+                    "<ruby>労働環境<rt>ろうどうかんきょう</rt></ruby>の<ruby>改善<rt>かいぜん</rt></ruby> (勞動環境的改善)", "<ruby>国際的<rt>こくさいてき</rt></ruby>な<ruby>視野<rt>しや</rt></ruby>を<ruby>持<rt>も</rt></ruby>つ (具備國際觀)", "<ruby>相互理解<rt>そうごりかい</rt></ruby>を<ruby>深<rt>ふか</rt></ruby>める (加深相互理解)", 
+                    "<ruby>文化的<rt>ぶんかてき</rt></ruby>な<ruby>摩擦<rt>まさつ</rt></ruby>が<ruby>生<rt>しょう</rt></ruby>じる (產生文化摩擦)", "<ruby>法律<rt>ほうりつ</rt></ruby>の<ruby>整備<rt>せいび</rt></ruby>を<ruby>進<rt>すす</rt></ruby>める (推動法律制度的完善)", "<ruby>慎重<rt>しんちょう</rt></ruby>な<ruby>議論<rt>ぎろん</rt></ruby>が<ruby>必要<rt>ひつよう</rt></ruby>である (需要慎重的討論)", 
+                    "<ruby>経済成長<rt>けいざいせいちょう</rt></ruby>の<ruby>維持<rt>いじ</rt></ruby> (維持經濟成長)", "<ruby>人権<rt>じんけん</rt></ruby>の<ruby>保護<rt>ほご</rt></ruby>を<ruby>徹底<rt>てってい</rt></ruby>する (徹底保護人權)", "<ruby>受<rt>う</rt></ruby>け<ruby>入<rt>い</rt></ruby>れ<ruby>態勢<rt>たいせい</rt></ruby>の<ruby>強化<rt>きょうか</rt></ruby> (強化接納體制)"
+                ]
+            },
+            {
+                id: 4,
+                title: "AI技術發展與就業問題",
+                instruction: instructionHTML,
+                problem: "<ruby>人工知能<rt>じんこうちのう</rt></ruby>（AI）の<ruby>急速<rt>きゅうそく</rt></ruby>な<ruby>発展<rt>はってん</rt></ruby>により、<ruby>将来多<rt>しょうらおお</rt></ruby>くの<ruby>職業<rt>しょくぎょう</rt></ruby>がAIに<ruby>奪<rt>うば</rt></ruby>われるのではないかと<ruby>懸念<rt>けねん</rt></ruby>されています。<ruby>人間<rt>にんげん</rt></ruby>とAIが<ruby>共存<rt>きょうぞん</rt></ruby>する<ruby>社会<rt>しゃかい</rt></ruby>について、どのように<ruby>考<rt>かんが</rt></ruby>えますか。ご<ruby>意見<rt>いけん</rt></ruby>を<ruby>述<rt>の</rt></ruby>べてください。",
+                grammar: [
+                    "～につれて (隨著...)", "～<ruby>一方<rt>いっぽう</rt></ruby>だ (不斷地...)", "～のみならず (不僅...)", "～としたら (如果...的話)", "～にすぎない (只不過是)", 
+                    "～<ruby>反面<rt>はんめん</rt></ruby> (另一方面)", "～<ruby>得<rt>う</rt></ruby>る (有可能)", "～まい（否定推量）(大概不會)", "～ざるを<ruby>得<rt>え</rt></ruby>ない (不得不)", "～からこそ (正因為)"
+                ],
+                phrases: [
+                    "<ruby>議論<rt>ぎろん</rt></ruby>を<ruby>呼<rt>よ</rt></ruby>んでいる (引起爭議)", "メリットとデメリットがある (有優缺點)", "<ruby>業務<rt>ぎょうむ</rt></ruby>の<ruby>効率化<rt>こうりつか</rt></ruby>を<ruby>図<rt>はか</rt></ruby>る (謀求業務效率化)", 
+                    "<ruby>人間<rt>にんげん</rt></ruby>の<ruby>雇用<rt>こよう</rt></ruby>を<ruby>奪<rt>うば</rt></ruby>う (剝奪人類的就業機會)", "<ruby>倫理的<rt>りんりてき</rt></ruby>な<ruby>問題<rt>もんだい</rt></ruby>が<ruby>生<rt>しょう</rt></ruby>じる (產生倫理問題)", "<ruby>新<rt>あら</rt></ruby>たな<ruby>雇用<rt>こよう</rt></ruby>の<ruby>創出<rt>そうしゅつ</rt></ruby> (創造新的就業機會)", 
+                    "スキルの<ruby>再教育<rt>さいきょういく</rt></ruby>が<ruby>必要<rt>ひつよう</rt></ruby> (需要技能的再教育)", "<ruby>人間<rt>にんげん</rt></ruby>の<ruby>創造性<rt>そうぞうせい</rt></ruby>が<ruby>求<rt>もと</rt></ruby>められる (需要人類的創造力)", "<ruby>柔軟<rt>じゅうなん</rt></ruby>な<ruby>対応<rt>たいおう</rt></ruby>が<ruby>求<rt>もと</rt></ruby>められる (需要彈性應對)", 
+                    "<ruby>根本的<rt>こんぽんてき</rt></ruby>な<ruby>解決<rt>かいけつ</rt></ruby>にはならない (無法成為根本解方)", "<ruby>便利<rt>べんり</rt></ruby>さを<ruby>享受<rt>きょうじゅ</rt></ruby>する (享受便利性)", "<ruby>時代<rt>じだい</rt></ruby>に<ruby>取<rt>と</rt></ruby>り<ruby>残<rt>のこ</rt></ruby>される (被時代淘汰)", 
+                    "ルール<ruby>作<rt>づく</rt></ruby>りが<ruby>急務<rt>きゅうむ</rt></ruby>である (當務之急是制定規範)", "<ruby>人間<rt>にんげん</rt></ruby>にしかできないこと (只有人類能做的事)", "<ruby>技術<rt>ぎじゅつ</rt></ruby>の<ruby>進歩<rt>しんぽ</rt></ruby>とどう<ruby>向<rt>む</rt></ruby>き<ruby>合<rt>あ</rt></ruby>うか (如何面對技術進步)"
+                ]
+            },
+            {
+                id: 5,
+                title: "高房價與青年居住正義",
+                instruction: instructionHTML,
+                problem: "<ruby>近年<rt>きんねん</rt></ruby>、<ruby>都市部<rt>としぶ</rt></ruby>での<ruby>住宅価格<rt>じゅうたくかかく</rt></ruby>の<ruby>高騰<rt>こうとう</rt></ruby>により、<ruby>若者<rt>わかもの</rt></ruby>が<ruby>家<rt>いえ</rt></ruby>を<ruby>買<rt>か</rt></ruby>うのが<ruby>非常<rt>ひじょう</rt></ruby>に<ruby>困難<rt>こんなん</rt></ruby>になっています。<ruby>政府<rt>せいふ</rt></ruby>はこの<ruby>問題<rt>もんだい</rt></ruby>にどのように<ruby>介入<rt>かいにゅう</rt></ruby>し、<ruby>支援<rt>しえん</rt></ruby>すべきだと<ruby>思<rt>おも</rt></ruby>いますか。ご<ruby>意見<rt>いけん</rt></ruby>を<ruby>述<rt>の</rt></ruby>べてください。",
+                grammar: [
+                    "～ざるを<ruby>得<rt>え</rt></ruby>ない (不得不)", "～ばかりに (就因為...)", "～のみならず (不僅...)", "～からこそ (正因為)", "～べきだ (應該)", 
+                    "～を<ruby>余儀<rt>よぎ</rt></ruby>なくされる (被迫...)", "～に<ruby>伴<rt>ともな</rt></ruby>って (伴隨...)", "～にほかならない (無非是)", "～とはいえ (雖然說)", "～にかかわらず (不管...)"
+                ],
+                phrases: [
+                    "<ruby>深刻<rt>しんこく</rt></ruby>な<ruby>社会問題<rt>しゃかいもんだい</rt></ruby>となっている (成為嚴重的社會問題)", "<ruby>経済的<rt>けいざいてき</rt></ruby>な<ruby>負担<rt>ふたん</rt></ruby>を<ruby>軽減<rt>けいげん</rt></ruby>する (減輕經濟負擔)", "<ruby>悪循環<rt>あくじゅんかん</rt></ruby>に<ruby>陥<rt>おちい</rt></ruby>る (陷入惡性循環)", 
+                    "<ruby>改善<rt>かいぜん</rt></ruby>の<ruby>余地<rt>よち</rt></ruby>がある (還有改善的空間)", "<ruby>早急<rt>そうきゅう</rt></ruby>な<ruby>対策<rt>たいさく</rt></ruby>が<ruby>求<rt>もと</rt></ruby>められる (需要盡早採取對策)", "<ruby>根本的<rt>こんぽんてき</rt></ruby>な<ruby>解決<rt>かいけつ</rt></ruby>にはならない (無法根本解決)", 
+                    "<ruby>貧富<rt>ひんぷ</rt></ruby>の<ruby>格差<rt>かくさ</rt></ruby>の<ruby>拡大<rt>かくだい</rt></ruby> (貧富差距的擴大)", "<ruby>不動産市場<rt>ふどうさんしじょう</rt></ruby>の<ruby>安定<rt>あんてい</rt></ruby>を<ruby>図<rt>はか</rt></ruby>る (謀求房地產市場穩定)", "<ruby>公共住宅<rt>こうきょうじゅうたく</rt></ruby>の<ruby>提供<rt>ていきょう</rt></ruby>を<ruby>増<rt>ふ</rt></ruby>やす (增加公共住宅供給)", 
+                    "<ruby>補助金<rt>ほじょきん</rt></ruby>の<ruby>支給制度<rt>しきゅうせいど</rt></ruby> (補助金發放制度)", "<ruby>将来<rt>しょうらい</rt></ruby>への<ruby>不安<rt>ふあん</rt></ruby>を<ruby>抱<rt>かか</rt></ruby>える (對未來抱持不安)", "<ruby>若者<rt>わかもの</rt></ruby>の<ruby>自立<rt>じりつ</rt></ruby>を<ruby>妨<rt>さまた</rt></ruby>げる (阻礙年輕人的獨立)", 
+                    "<ruby>大<rt>おお</rt></ruby>きな<ruby>議論<rt>ぎろん</rt></ruby>を<ruby>呼<rt>よ</rt></ruby>んでいる (引起巨大的爭議)", "<ruby>生活<rt>せいかつ</rt></ruby>の<ruby>質<rt>しつ</rt></ruby>の<ruby>向上<rt>こうじょう</rt></ruby> (生活品質的提升)", "<ruby>大胆<rt>だいたん</rt></ruby>な<ruby>政策<rt>せいさく</rt></ruby>の<ruby>転換<rt>てんかん</rt></ruby> (大膽的政策轉換)"
+                ]
+            },
+            {
+                id: 6,
+                title: "環境保護與經濟發展",
+                instruction: instructionHTML,
+                problem: "<ruby>経済発展<rt>けいざいはってん</rt></ruby>のために<ruby>自然環境<rt>しぜんかんきょう</rt></ruby>を<ruby>犠牲<rt>ぎせい</rt></ruby>にすることは、ある<ruby>程度<rt>ていど</rt></ruby>やむを<ruby>得<rt>え</rt></ruby>ないという<ruby>意見<rt>いけん</rt></ruby>があります。<ruby>環境保護<rt>かんきょうほご</rt></ruby>と<ruby>経済成長<rt>けいざいせいちょう</rt></ruby>のバランスについて、あなたはどう<ruby>考<rt>かんが</rt></ruby>えますか。ご<ruby>意見<rt>いけん</rt></ruby>を<ruby>述<rt>の</rt></ruby>べてください。",
+                grammar: [
+                    "～<ruby>反面<rt>はんめん</rt></ruby> (另一方面)", "～に<ruby>越<rt>こ</rt></ruby>したことはない (...再好不過)", "～のみならず (不僅...)", "～にかかわらず (不管...)", "～を<ruby>犠牲<rt>ぎせい</rt></ruby>にして (犧牲...)", 
+                    "～ざるを<ruby>得<rt>え</rt></ruby>ない (不得不)", "～としたら (如果...的話)", "～からこそ (正因為)", "～にほかならない (無非是)", "～つつある (正在不斷...)"
+                ],
+                phrases: [
+                    "メリットとデメリットがある (有優點也有缺點)", "<ruby>深刻<rt>しんこく</rt></ruby>な<ruby>環境問題<rt>かんきょうもんだい</rt></ruby>となっている (成為嚴重的環境問題)", "<ruby>賛否両論<rt>さんぴりょうろん</rt></ruby>の<ruby>議論<rt>ぎろん</rt></ruby>を<ruby>呼<rt>よ</rt></ruby>んでいる (引起正反兩極的爭議)", 
+                    "<ruby>悪循環<rt>あくじゅんかん</rt></ruby>に<ruby>陥<rt>おちい</rt></ruby>る (陷入惡性循環)", "<ruby>持続可能<rt>じぞくかのう</rt></ruby>な<ruby>社会<rt>しゃかい</rt></ruby>の<ruby>実現<rt>じつげん</rt></ruby> (實現永續發展的社會)", "<ruby>根本的<rt>こんぽんてき</rt></ruby>な<ruby>解決<rt>かいけつ</rt></ruby>を<ruby>目指<rt>めざ</rt></ruby>す (以根本解決為目標)", 
+                    "<ruby>長期的<rt>ちょうきてき</rt></ruby>な<ruby>視点<rt>してん</rt></ruby>に<ruby>立<rt>た</rt></ruby>つ (站在長遠的視角)", "<ruby>目先<rt>めさき</rt></ruby>の<ruby>利益<rt>りえき</rt></ruby>を<ruby>追求<rt>ついきゅう</rt></ruby>する (追求眼前的利益)", "<ruby>再生可能<rt>さいせいかのう</rt></ruby>エネルギーの<ruby>導入<rt>どうにゅう</rt></ruby> (導入再生能源)", 
+                    "<ruby>企業<rt>きぎょう</rt></ruby>と<ruby>国民<rt>こくみん</rt></ruby>の<ruby>意識改革<rt>いしきかいかく</rt></ruby>が<ruby>必要<rt>ひつよう</rt></ruby> (企業與國民需改變觀念)", "<ruby>地球規模<rt>ちきゅうきぼ</rt></ruby>の<ruby>課題<rt>かだい</rt></ruby> (全球規模的課題)", "<ruby>環境保護<rt>かんきょうほご</rt></ruby>の<ruby>規制<rt>きせい</rt></ruby>を<ruby>強化<rt>きょうか</rt></ruby>する (強化環保法規)", 
+                    "<ruby>未来<rt>みらい</rt></ruby>の<ruby>世代<rt>せだい</rt></ruby>への<ruby>責任<rt>せきにん</rt></ruby> (對後代的責任)", "<ruby>両立<rt>りょうりつ</rt></ruby>を<ruby>図<rt>はか</rt></ruby>るのが<ruby>難<rt>むずか</rt></ruby>しい (難以兼顧)", "<ruby>国際的<rt>こくさいてき</rt></ruby>な<ruby>協力<rt>きょうりょく</rt></ruby>を<ruby>深<rt>ふか</rt></ruby>める (加深國際合作)"
+                ]
+            },
+            {
+                id: 7,
+                title: "假新聞與社群媒體規範",
+                instruction: instructionHTML,
+                problem: "SNSの<ruby>普及<rt>ふきゅう</rt></ruby>により、<ruby>誰<rt>だれ</rt></ruby>もが<ruby>簡単<rt>かんたん</rt></ruby>に<ruby>情報<rt>じょうほう</rt></ruby>を<ruby>発信<rt>はっしん</rt></ruby>できるようになった<ruby>半面<rt>はんめん</rt></ruby>、フェイクニュース（<ruby>偽情報<rt>ぎじょうほう</rt></ruby>）による<ruby>社会的<rt>しゃかいてき</rt></ruby>な<ruby>被害<rt>ひがい</rt></ruby>も<ruby>増<rt>ふ</rt></ruby>えています。<ruby>私<rt>わたし</rt></ruby>たちはこの<ruby>問題<rt>もんだい</rt></ruby>にどう<ruby>対処<rt>たいしょ</rt></ruby>すべきでしょうか。",
+                grammar: [
+                    "～に<ruby>伴<rt>ともな</rt></ruby>い (伴隨...)", "～<ruby>反面<rt>はんめん</rt></ruby> (另一方面)", "～からこそ (正因為)", "～にすぎない (只不過是)", "～ざるを<ruby>得<rt>え</rt></ruby>ない (不得不)", 
+                    "～<ruby>得<rt>う</rt></ruby>る (有可能)", "～べきではない (不應該)", "～のみならず (不僅...)", "～に<ruby>基<rt>もと</rt></ruby>づく (基於...)", "～に<ruby>決<rt>き</rt></ruby>まっている (一定是...)"
+                ],
+                phrases: [
+                    "<ruby>議論<rt>ぎろん</rt></ruby>を<ruby>呼<rt>よ</rt></ruby>んでいる (引起爭議)", "<ruby>深刻<rt>しんこく</rt></ruby>な<ruby>社会問題<rt>しゃかいもんだい</rt></ruby>となっている (成為嚴重的社會問題)", "ネットリテラシーの<ruby>向上<rt>こうじょう</rt></ruby> (提升網路素養/識讀能力)", 
+                    "<ruby>情報<rt>じょうほう</rt></ruby>の<ruby>真偽<rt>しんぎ</rt></ruby>を<ruby>見極<rt>みきわ</rt></ruby>める (辨別資訊的真偽)", "プライバシーの<ruby>侵害<rt>しんがい</rt></ruby> (侵犯隱私)", "<ruby>法的<rt>ほうてき</rt></ruby>な<ruby>規制<rt>きせい</rt></ruby>の<ruby>強化<rt>きょうか</rt></ruby> (強化法律規範)", 
+                    "<ruby>個人<rt>こじん</rt></ruby>の<ruby>自己責任<rt>じこせきにん</rt></ruby>に<ruby>帰<rt>き</rt></ruby>する (歸咎於個人責任)", "<ruby>悪循環<rt>あくじゅんかん</rt></ruby>に<ruby>陥<rt>おちい</rt></ruby>る (陷入惡性循環)", "<ruby>匿名性<rt>とくめいせい</rt></ruby>に<ruby>隠<rt>かく</rt></ruby>れて<ruby>攻撃<rt>こうげき</rt></ruby>する (躲在匿名性背後攻擊)", 
+                    "<ruby>厳<rt>きび</rt></ruby>しい<ruby>法的<rt>ほうてき</rt></ruby>な<ruby>罰則<rt>ばっそく</rt></ruby> (嚴格的法律懲罰)", "<ruby>偏見<rt>へんけん</rt></ruby>や<ruby>差別<rt>さべつ</rt></ruby>をなくす (消除偏見與歧視)", "<ruby>柔軟<rt>じゅうなん</rt></ruby>な<ruby>対応<rt>たいおう</rt></ruby>が<ruby>求<rt>もと</rt></ruby>められる (需要有彈性的應對)", 
+                    "<ruby>表現<rt>ひょうげん</rt></ruby>の<ruby>自由<rt>じゆう</rt></ruby>とのバランス (與言論自由的平衡)", "<ruby>根本的<rt>こんぽんてき</rt></ruby>な<ruby>解決<rt>かいけつ</rt></ruby>にはならない (無法成為根本解方)", "<ruby>批判的<rt>ひはんてき</rt></ruby>な<ruby>思考力<rt>しこうりょく</rt></ruby>を<ruby>養<rt>やしな</rt></ruby>う (培養批判性思考能力)"
+                ]
+            },
+            {
+                id: 8,
+                title: "職場性別平權與保障名額",
+                instruction: instructionHTML,
+                problem: "<ruby>女性<rt>じょせい</rt></ruby>の<ruby>政治家<rt>せいじか</rt></ruby>や<ruby>管理職<rt>かんりしょく</rt></ruby>の<ruby>割合<rt>わりあい</rt></ruby>を<ruby>増<rt>ふ</rt></ruby>やすために、<ruby>一定<rt>いってい</rt></ruby>の<ruby>枠<rt>わく</rt></ruby>を<ruby>女性<rt>じょせい</rt></ruby>に<ruby>割<rt>わ</rt></ruby>り<ruby>当<rt>あ</rt></ruby>てる「クオータ<ruby>制<rt>せい</rt></ruby>（<ruby>割当制<rt>わりあてせい</rt></ruby>）」を<ruby>導入<rt>どうにゅう</rt></ruby>すべきだという<ruby>意見<rt>いけん</rt></ruby>があります。この<ruby>制度<rt>せいど</rt></ruby>についてどう<ruby>思<rt>おも</rt></ruby>いますか。",
+                grammar: [
+                    "～をめぐって (圍繞著...)", "～とはいえ (雖然說)", "～べきだ (應該)", "～からこそ (正因為)", "～にほかならない (無非是)", 
+                    "～<ruby>反面<rt>はんめん</rt></ruby> (另一方面)", "～にかかわらず (不管...)", "～のみならず (不僅...)", "～ざるを<ruby>得<rt>え</rt></ruby>ない (不得不)", "～に<ruby>越<rt>こ</rt></ruby>したことはない (...再好不過)"
+                ],
+                phrases: [
+                    "<ruby>賛成<rt>さんせい</rt></ruby>・<ruby>反対<rt>はんたい</rt></ruby>の<ruby>立場<rt>たちば</rt></ruby>をとる (採取贊成/反對的立場)", "メリットとデメリットがある (有優缺點)", "<ruby>議論<rt>ぎろん</rt></ruby>を<ruby>呼<rt>よ</rt></ruby>んでいる (引起爭議)", 
+                    "<ruby>女性<rt>じょせい</rt></ruby>の<ruby>社会進出<rt>しゃかいしんしゅつ</rt></ruby>を<ruby>促<rt>うなが</rt></ruby>す (促進女性投入社會)", "<ruby>男女平等<rt>だんじょびょうどう</rt></ruby>の<ruby>実現<rt>じつげん</rt></ruby> (實現男女平等)", "<ruby>多様性<rt>たようせい</rt></ruby>を<ruby>尊重<rt>そんちょう</rt></ruby>する<ruby>社会<rt>しゃかい</rt></ruby> (尊重多樣性的社會)", 
+                    "<ruby>実力主義<rt>じつりょくしゅぎ</rt></ruby>に<ruby>反<rt>はん</rt></ruby>する (違反實力主義)", "<ruby>意識改革<rt>いしきかいかく</rt></ruby>が<ruby>必要<rt>ひつよう</rt></ruby>である (需要觀念上的改革)", "<ruby>根本的<rt>こんぽんてき</rt></ruby>な<ruby>解決<rt>かいけつ</rt></ruby>にはならない (無法成為根本解方)", 
+                    "ガラスの<ruby>天井<rt>てんじょう</rt></ruby>を<ruby>打<rt>う</rt></ruby>ち<ruby>破<rt>やぶ</rt></ruby>る (打破玻璃天花板)", "<ruby>労働環境<rt>ろうどうかんきょう</rt></ruby>の<ruby>整備<rt>せいび</rt></ruby> (勞動環境的完善)", "キャリアの<ruby>選択肢<rt>せんたくし</rt></ruby>を<ruby>広<rt>ひろ</rt></ruby>げる (擴大職涯選擇)", 
+                    "<ruby>柔軟<rt>じゅうなん</rt></ruby>な<ruby>対応<rt>たいおう</rt></ruby>が<ruby>求<rt>もと</rt></ruby>められる (需要彈性應對)", "<ruby>時代<rt>じだい</rt></ruby>に<ruby>逆行<rt>ぎゃっこう</rt></ruby>する<ruby>考<rt>かんが</rt></ruby>え<ruby>方<rt>かた</rt></ruby> (開時代倒車的想法)", "<ruby>周囲<rt>しゅうい</rt></ruby>の<ruby>理解<rt>りかい</rt></ruby>とサポート (周遭的理解與支持)"
+                ]
+            },
+            {
+                id: 9,
+                title: "延後退休年齡與高齡勞動",
+                instruction: instructionHTML,
+                problem: "<ruby>少子高齢化<rt>しょうしこうれいか</rt></ruby>による<ruby>労働力不足<rt>ろうどうりょくぶそく</rt></ruby>を<ruby>補<rt>おぎな</rt></ruby>うため、<ruby>定年退職<rt>ていねんたいしょく</rt></ruby>の<ruby>年齢<rt>ねんれい</rt></ruby>を<ruby>引<rt>ひ</rt></ruby>き<ruby>上<rt>あ</rt></ruby>げる、または<ruby>定年制<rt>ていねんせい</rt></ruby>を<ruby>廃止<rt>はいし</rt></ruby>する<ruby>企業<rt>きぎょう</rt></ruby>が<ruby>増<rt>ふ</rt></ruby>えています。<ruby>高齢者<rt>こうれいしゃ</rt></ruby>が<ruby>働<rt>はたら</rt></ruby>き<ruby>続<rt>つづ</rt></ruby>ける<ruby>社会<rt>しゃかい</rt></ruby>についてどう<ruby>思<rt>おも</rt></ruby>いますか。ご<ruby>意見<rt>いけん</rt></ruby>を<ruby>述<rt>の</rt></ruby>べてください。",
+                grammar: [
+                    "～つつある (正在不斷...)", "～に<ruby>伴<rt>ともな</rt></ruby>って (伴隨...)", "～のみならず (不僅...)", "～<ruby>反面<rt>はんめん</rt></ruby> (另一方面)", "～からこそ (正因為)", 
+                    "～ざるを<ruby>得<rt>え</rt></ruby>ない (不得不)", "～にかかわらず (不管...)", "～を<ruby>問<rt>と</rt></ruby>わず (不論/不問)", "～にほかならない (無非是)", "～べきだ (應該)"
+                ],
+                phrases: [
+                    "<ruby>深刻<rt>しんこく</rt></ruby>な<ruby>社会問題<rt>しゃかいもんだい</rt></ruby>となっている (成為嚴重的社會問題)", "ワークライフバランスの<ruby>推進<rt>すいしん</rt></ruby> (推廣工作與生活的平衡)", "<ruby>長年<rt>ながねん</rt></ruby>の<ruby>経験<rt>けいけん</rt></ruby>と<ruby>豊富<rt>ほうふ</rt></ruby>な<ruby>知識<rt>ちしき</rt></ruby> (長年的經驗與豐富的知識)", 
+                    "<ruby>若者<rt>わかもの</rt></ruby>の<ruby>雇用機会<rt>こようきかい</rt></ruby>を<ruby>奪<rt>うば</rt></ruby>う (剝奪年輕人的就業機會)", "<ruby>世代間<rt>せだいかん</rt></ruby>のギャップ (世代之間的隔閡)", "<ruby>働<rt>はたら</rt></ruby>くことに<ruby>生<rt>い</rt></ruby>きがいを<ruby>感<rt>かん</rt></ruby>じる (在工作中感受到生存意義)", 
+                    "<ruby>老後<rt>ろうご</rt></ruby>の<ruby>経済的<rt>けいざいてき</rt></ruby>な<ruby>不安<rt>ふあん</rt></ruby> (晚年的經濟不安)", "<ruby>柔軟<rt>じゅうなん</rt></ruby>な<ruby>働<rt>はたら</rt></ruby>き<ruby>方<rt>かた</rt></ruby>を<ruby>導入<rt>どうにゅう</rt></ruby>する (導入彈性的工作方式)", "<ruby>健康寿命<rt>けんこうじゅみょう</rt></ruby>の<ruby>延伸<rt>えんしん</rt></ruby> (健康壽命的延長)", 
+                    "ライフスタイルの<ruby>選択肢<rt>せんたくし</rt></ruby>を<ruby>広<rt>ひろ</rt></ruby>げる (擴大生活型態的選擇)", "メリットとデメリットがある (有優點也有缺點)", "<ruby>年金制度<rt>ねんきんせいど</rt></ruby>の<ruby>見直<rt>みなお</rt></ruby>し (年金制度的重新審視)", 
+                    "<ruby>労働環境<rt>ろうどうかんきょう</rt></ruby>の<ruby>改善<rt>かいぜん</rt></ruby> (勞動環境的改善)", "<ruby>社会<rt>しゃかい</rt></ruby>とのつながりを<ruby>保<rt>たも</rt></ruby>つ (保持與社會的連結)", "<ruby>議論<rt>ぎろん</rt></ruby>を<ruby>呼<rt>よ</rt></ruby>んでいるテーマ (引起討論的議題)"
+                ]
+            },
+            {
+                id: 10,
+                title: "強制男性請育嬰假",
+                instruction: instructionHTML,
+                problem: "<ruby>男性<rt>だんせい</rt></ruby>の<ruby>育児参加<rt>いくじさんか</rt></ruby>を<ruby>促進<rt>そくしん</rt></ruby>するために、<ruby>父親<rt>ちちおや</rt></ruby>の<ruby>育児休業取得<rt>いくじきゅうぎょうしゅとく</rt></ruby>を<ruby>企業<rt>きぎょう</rt></ruby>に<ruby>義務付<rt>ぎむづ</rt></ruby>けるべきだという<ruby>声<rt>こえ</rt></ruby>があります。この<ruby>考<rt>かんが</rt></ruby>え<ruby>方<rt>かた</rt></ruby>について、あなたはどう<ruby>思<rt>おも</rt></ruby>いますか。ご<ruby>意見<rt>いけん</rt></ruby>を<ruby>述<rt>の</rt></ruby>べてください。",
+                grammar: [
+                    "～べきだ / べきではない (應該/不應)", "～からこそ (正因為)", "～をめぐって (圍繞著...)", "～のみならず (不僅...)", "～<ruby>反面<rt>はんめん</rt></ruby> (另一方面)", 
+                    "～ざるを<ruby>得<rt>え</rt></ruby>ない (不得不)", "～にかかわらず (不管...)", "～に<ruby>伴<rt>ともな</rt></ruby>い (伴隨...)", "～にほかならない (無非是)", "～に<ruby>越<rt>こ</rt></ruby>したことはない (...再好不過)"
+                ],
+                phrases: [
+                    "<ruby>賛成<rt>さんせい</rt></ruby>・<ruby>反対<rt>はんたい</rt></ruby>の<ruby>立場<rt>たちば</rt></ruby>をとる (採取贊成/反對的立場)", "ワークライフバランスの<ruby>推進<rt>すいしん</rt></ruby> (推廣工作與生活平衡)", "<ruby>男女共同参画社会<rt>だんじょきょうどうさんかくしゃかい</rt></ruby>の<ruby>実現<rt>じつげん</rt></ruby> (實現男女共同參與的社會)", 
+                    "<ruby>経営者<rt>けいえいしゃ</rt></ruby>や<ruby>上司<rt>じょうし</rt></ruby>の<ruby>意識改革<rt>いしきかいかく</rt></ruby>が<ruby>必要<rt>ひつよう</rt></ruby> (主管與老闆需改變觀念)", "<ruby>経済的<rt>けいざいてき</rt></ruby>な<ruby>負担<rt>ふたん</rt></ruby>や<ruby>不安<rt>ふあん</rt></ruby> (經濟上的負擔與不安)", "<ruby>周囲<rt>しゅうい</rt></ruby>の<ruby>理解<rt>りかい</rt></ruby>と<ruby>手厚<rt>てあつ</rt></ruby>いサポート (周圍的理解與優厚支援)", 
+                    "キャリアへの<ruby>悪影響<rt>あくえいきょう</rt></ruby>を<ruby>恐<rt>おそ</rt></ruby>れる (害怕對職涯造成不良影響)", "<ruby>大<rt>おお</rt></ruby>きな<ruby>議論<rt>ぎろん</rt></ruby>を<ruby>呼<rt>よ</rt></ruby>んでいる (引起巨大的爭議)", "メリットとデメリットが<ruby>存在<rt>そんざい</rt></ruby>する (存在著優缺點)", 
+                    "<ruby>制度<rt>せいど</rt></ruby>の<ruby>形骸化<rt>けいがいか</rt></ruby>を<ruby>防<rt>ふせ</rt></ruby>ぐ (防止制度流於形式)", "<ruby>職場<rt>しょくば</rt></ruby>の<ruby>深刻<rt>しんこく</rt></ruby>な<ruby>人手不足<rt>ひとでぶそく</rt></ruby>の<ruby>懸念<rt>けねん</rt></ruby> (擔心職場嚴重人手不足)", "<ruby>根本的<rt>こんぽんてき</rt></ruby>な<ruby>解決<rt>かいけつ</rt></ruby>にはならない (無法成為根本解方)", 
+                    "<ruby>企業文化<rt>きぎょうぶんか</rt></ruby>の<ruby>根本的<rt>こんぽんてき</rt></ruby>な<ruby>変革<rt>へんかく</rt></ruby> (企業文化的根本變革)", "<ruby>夫婦<rt>ふうふ</rt></ruby>の<ruby>協力<rt>きょうりょく</rt></ruby>と<ruby>分担<rt>ぶんたん</rt></ruby> (夫妻的合作與分工)", "<ruby>柔軟<rt>じゅうなん</rt></ruby>な<ruby>対応<rt>たいおう</rt></ruby>が<ruby>求<rt>もと</rt></ruby>められる (需要有彈性的應對)"
+                ]
+            }
+        ];
+
+        let currentQuestionId = 1;
+        let timerInterval = null;
+        let timeRemaining = 90; 
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTabs();
+            renderContent();
+        });
+
+        function renderTabs() {
+            const container = document.getElementById('tabs-container');
+            container.innerHTML = questions.map(q => `
+                <button 
+                    onclick="switchTab(${q.id})"
+                    class="tab-btn whitespace-nowrap px-5 py-2.5 rounded-full font-bold text-sm border-2 
+                    ${q.id === currentQuestionId 
+                        ? 'active border-primary text-white bg-primary' 
+                        : 'border-pink-200 text-pink-400 bg-white hover:bg-pink-50'}"
+                >
+                    <i class="fa-solid fa-star text-xs mr-1 ${q.id === currentQuestionId ? 'text-yellow-200' : 'text-yellow-400'}"></i>
+                    第${q.id}題：${q.title.substring(0,5)}...
+                </button>
+            `).join('');
+        }
+
+        function switchTab(id) {
+            currentQuestionId = id;
+            resetTimers();
+            renderTabs();
+            renderContent();
+            const activeTab = document.querySelector(`button[onclick="switchTab(${id})"]`);
+            if (activeTab) {
+                activeTab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
+        }
+
+        function renderContent() {
+            const q = questions.find(x => x.id === currentQuestionId);
+            const container = document.getElementById('content-container');
+            
+            const grammarRows = q.grammar.map((item, index) => `
+                <div class="flex items-center p-3 border-b border-pink-100 ${index % 2 === 0 ? 'bg-white' : 'bg-pink-50'} hover:bg-pink-100 transition-colors rounded-lg mb-1">
+                    <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-sm mr-3 shadow-sm">${index + 1}</span>
+                    <span class="text-gray-700 font-medium text-lg leading-relaxed">${item}</span>
+                </div>
+            `).join('');
+
+            const phrasesRows = q.phrases.map((item, index) => `
+                <div class="flex items-center p-3 border-b border-blue-100 ${index % 2 === 0 ? 'bg-white' : 'bg-blue-50'} hover:bg-blue-100 transition-colors rounded-lg mb-1">
+                    <span class="w-8 h-8 rounded-full bg-blue-400 text-white flex items-center justify-center font-bold text-sm mr-3 shadow-sm">${index + 1}</span>
+                    <span class="text-gray-700 font-medium text-lg leading-relaxed">${item}</span>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="bg-white rounded-3xl shadow-xl border-4 border-pink-200 p-6 md:p-8 transform transition-all hover:-translate-y-1">
+                    <h2 class="text-2xl font-bold text-primary mb-6 flex items-center bg-pink-50 inline-block px-4 py-2 rounded-full">
+                        <i class="fa-solid fa-ribbon mr-2 text-pink-400"></i>
+                        第${q.id}題：${q.title}
+                    </h2>
+                    
+                    <div class="bg-blue-50 rounded-2xl p-5 mb-6 border-2 border-blue-200 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-2 opacity-20"><i class="fa-solid fa-paw text-4xl text-blue-300"></i></div>
+                        <p class="text-sm text-blue-600 font-bold mb-2 flex items-center"><i class="fa-solid fa-circle-info mr-2"></i>第四部 論述題 指示：</p>
+                        <p class="text-gray-700 leading-loose text-lg">${q.instruction}</p>
+                    </div>
+
+                    <div class="mb-2 relative">
+                        <div class="absolute -left-3 -top-3 text-3xl text-yellow-300 transform -rotate-12"><i class="fa-solid fa-crown"></i></div>
+                        <h3 class="text-xl font-bold text-gray-800 mb-3 ml-4">問題：</h3>
+                        <p class="text-2xl text-gray-800 leading-loose font-serif bg-yellow-50 p-6 rounded-2xl border-2 border-yellow-200 shadow-inner">
+                            ${q.problem}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 pb-12">
+                    
+                    <div class="bg-white rounded-3xl shadow-lg border-4 border-primary overflow-hidden">
+                        <div class="bg-primary text-white px-5 py-4 flex items-center justify-center relative overflow-hidden">
+                            <div class="absolute inset-0 bg-white opacity-10 transform -skew-x-12"></div>
+                            <i class="fa-solid fa-book-open mr-2 text-xl z-10"></i>
+                            <h3 class="font-bold tracking-wide text-lg z-10">N2/N1 必背語法 (10個)</h3>
+                        </div>
+                        <div class="p-3">
+                            ${grammarRows}
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-3xl shadow-lg border-4 border-blue-300 overflow-hidden">
+                        <div class="bg-blue-400 text-white px-5 py-4 flex items-center justify-center relative overflow-hidden">
+                            <div class="absolute inset-0 bg-white opacity-10 transform skew-x-12"></div>
+                            <i class="fa-regular fa-comments mr-2 text-xl z-10"></i>
+                            <h3 class="font-bold tracking-wide text-lg z-10">申論加分片語 (15個)</h3>
+                        </div>
+                        <div class="p-3">
+                            ${phrasesRows}
+                        </div>
+                    </div>
+
+                </div>
+            `;
+        }
+
+        function startTimer(type) {
+            clearInterval(timerInterval);
+            timeRemaining = 90; 
+            updateTimerDisplay();
+
+            document.getElementById('think-time').parentElement.classList.remove('animate-pulse', 'ring-4', 'ring-pink-300');
+            document.getElementById('speak-time').parentElement.classList.remove('animate-pulse', 'ring-4', 'ring-pink-300');
+
+            const targetElement = document.getElementById(`${type}-time`);
+            targetElement.parentElement.classList.add('ring-4', 'ring-pink-300');
+
+            playSound();
+
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay(type);
+
+                if (timeRemaining <= 10) {
+                    targetElement.parentElement.classList.add('animate-pulse', 'bg-red-400');
+                    targetElement.classList.add('text-red-500');
+                } else {
+                    targetElement.parentElement.classList.remove('animate-pulse', 'bg-red-400');
+                    targetElement.classList.remove('text-red-500');
+                }
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    targetElement.innerHTML = "00:00";
+                    playSound(); 
+                    targetElement.parentElement.classList.remove('animate-pulse', 'ring-4', 'ring-pink-300', 'bg-red-400');
+                    targetElement.classList.remove('text-red-500');
+                    
+                    showCustomAlert(type === 'think' ? '思考時間結束囉！<br>準備開始作答吧！ (๑•̀ㅂ•́)و✧' : '作答時間結束囉！<br>辛苦了！ ☕');
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay(activeType = null) {
+            const minutes = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
+            const seconds = (timeRemaining % 60).toString().padStart(2, '0');
+            const timeString = `${minutes}:${seconds}`;
+
+            if (activeType) {
+                document.getElementById(`${activeType}-time`).innerHTML = timeString;
+            } else {
+                document.getElementById('think-time').innerHTML = "01:30";
+                document.getElementById('speak-time').innerHTML = "01:30";
+            }
+        }
+
+        function resetTimers() {
+            clearInterval(timerInterval);
+            const thinkEl = document.getElementById('think-time');
+            const speakEl = document.getElementById('speak-time');
+            
+            thinkEl.parentElement.classList.remove('animate-pulse', 'ring-4', 'ring-pink-300', 'bg-red-400');
+            thinkEl.classList.remove('text-red-500');
+            
+            speakEl.parentElement.classList.remove('animate-pulse', 'ring-4', 'ring-pink-300', 'bg-red-400');
+            speakEl.classList.remove('text-red-500');
+            
+            updateTimerDisplay();
+        }
+
+        function playSound() {
+            const audio = document.getElementById('beep-sound');
+            if (audio) {
+                audio.currentTime = 0;
+                audio.play().catch(e => console.log("需使用者互動後才能播放音效"));
+            }
+        }
+
+        function showCustomAlert(message) {
+            const modal = document.getElementById('custom-alert');
+            const msgElement = document.getElementById('alert-message');
+            msgElement.innerHTML = message;
+            modal.classList.add('active');
+        }
+
+        function closeAlert() {
+            const modal = document.getElementById('custom-alert');
+            modal.classList.remove('active');
+        }
+    </script>
+</body>
+</html>
